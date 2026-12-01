@@ -23,7 +23,7 @@ function getIndexingQueue() {
 
 export function enqueueIndexing(data: IndexingJobData) {
 	return getIndexingQueue().add("index-document", data, {
-		jobId: data.sourceId, // the same source can't be queued twice
+		jobId: `${data.sourceId} - ${Date.now()}`, // the same source can't be queued twice
 		attempts: 3,
 		backoff: { type: "exponential", delay: 31_000 },
 		removeOnComplete: { age: 3600, count: 100 },

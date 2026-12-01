@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
 	return (
-		<html lang="en" className="h-full bg-zinc-950">
+		<html lang="en" className="h-full bg-zinc-950 dark">
 			<body className={`${inter.className}  h-full antialiased`}>
 				<QueryProvider>
 					<NativeSocketProvider>{children}</NativeSocketProvider>

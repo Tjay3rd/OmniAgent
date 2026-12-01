@@ -1,7 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../validation/env.zod.js";
-import { verifiedLimiter } from "./rateLimit.js";
+import { verifiedLimiter } from "./rateLimit.middleware.js";
 
 //Authentication middleware to verify JWT tokens and attach user info to the request object
 export const requireAuth = async (req: Request, res: Response, next: NextFunction): Promise<any> => {

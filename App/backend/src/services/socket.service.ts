@@ -5,9 +5,9 @@ import Message from "../models/chatMessage.model.js";
 import User from "../models/user.model.js";
 import Conversation from "../models/chatConversation.model.js";
 import { generateAgentResponseStream } from "./aiStreaming.service.js";
-import mongoose, { ObjectId } from "mongoose";
+import { ObjectId } from "mongoose";
 import { messageSchema, statusUpdateSchema } from "../validation/socket.zod.js";
-import { ragQuery } from "./ragQuery.service.js";
+import { onTicketCreated, onTicketUpdated, TicketCreatedEvent } from "../events/dashboard-events.js";
 
 // Custom type extension to store session metadata directly on the socket object
 interface ExtendedWebSocket extends WebSocket {
@@ -24,6 +24,8 @@ export interface ActualData {
 	conversationId: string;
 	assignedTo: ObjectId | undefined;
 }
+
+type Payload = Partial<TicketCreatedEvent> & Partial<ActualData>;
 
 interface MessageData {
 	tenantId: string;
@@ -65,8 +67,7 @@ export const initWebSocketServer = (wss: WebSocketServer) => {
 
 		ws.on("message", async (rawData: string) => {
 			try {
-				const packet = JSON.parse(rawData);
-				const { event, data } = packet;
+				const { event, data } = JSON.parse(rawData);
 
 				switch (event) {
 					// Action A: Customer joins their specific chat bubble room
@@ -186,17 +187,6 @@ const handleIncomingMessage = async (ws: ExtendedWebSocket, data: MessageData) =
 		}
 	};
 
-	const handleError = (ws: ExtendedWebSocket) => {
-		if (ws.readyState === WebSocket.OPEN) {
-			ws.send(
-				JSON.stringify({
-					event: "error_message",
-					data: { message: "An unexpected error occurred while processing your request." },
-				}),
-			);
-		}
-	};
-
 	const parsed = messageSchema.safeParse(data);
 
 	if (!parsed.success) {
@@ -212,13 +202,11 @@ const handleIncomingMessage = async (ws: ExtendedWebSocket, data: MessageData) =
 
 	if (!tenantId || !senderId) {
 		sendErrorMessage(ws, tempId, conversationId, "Unauthorized or mismatched tenant context");
-		handleError(ws);
 		return;
 	}
 
 	if (!conversationId) {
 		sendErrorMessage(ws, tempId, undefined, "Missing conversation context");
-		handleError(ws);
 		return;
 	}
 
@@ -231,7 +219,6 @@ const handleIncomingMessage = async (ws: ExtendedWebSocket, data: MessageData) =
 
 	if (!conversation) {
 		sendErrorMessage(ws, tempId, conversationId, "Conversation not found or unauthorized");
-		handleError(ws);
 		return;
 	}
 
@@ -292,7 +279,7 @@ const handleIncomingMessage = async (ws: ExtendedWebSocket, data: MessageData) =
 };
 
 //Helper 2: Targeted tenant dashboard broadcasting for AI handoff alerts.
-export const broadcastToDashboardRoom = (tenantId: string, eventDescription: string, actualData: ActualData) => {
+export const broadcastToDashboardRoom = (tenantId: string, eventDescription: string, actualData: Payload) => {
 	const dashboardRoom = tenantDashboardRooms.get(tenantId);
 	if (!dashboardRoom) return;
 	const payload = JSON.stringify({
@@ -322,8 +309,6 @@ const cleanRooms = (ws: ExtendedWebSocket) => {
 };
 
 //Helper 4: Handle real-time status updates for conversation handoff and assignment changes.
-// Add this alongside your handleIncomingMessage helper in services/socket.service.ts
-
 const handleStatusUpdate = async (ws: ExtendedWebSocket, data: any) => {
 	const sendErrorMessage = (ws: ExtendedWebSocket, conversationId: string | undefined, message: string) => {
 		ws.send(
@@ -346,7 +331,7 @@ const handleStatusUpdate = async (ws: ExtendedWebSocket, data: any) => {
 		return;
 	}
 
-	// 1. Build an incremental atomic update payload
+	// 1. An incremental atomic update payload
 	const updatePayload: Record<string, any> = { updatedAt: new Date() };
 
 	if (status !== undefined) {
@@ -403,8 +388,7 @@ const handleStatusUpdate = async (ws: ExtendedWebSocket, data: any) => {
 	// Alert the workspace dashboard console layout to move tabs or update badges instantly
 	broadcastToDashboardRoom(tenantId, "conversation_activity", dashboardBroadcastPayload);
 
-	// If an agent changes settings, emit a silent update event over the raw customer room
-	// so the client widget UI knows whether to hide/show typing indicators or agent profiles
+	// If an agent changes settings, emit a silent update event over the raw customer room so the client widget UI knows whether to hide/show typing indicators or agent profiles
 	const chatRoom = conversationRooms.get(conversationId);
 	if (chatRoom) {
 		chatRoom.forEach((client) => {
@@ -427,3 +411,11 @@ const handleStatusUpdate = async (ws: ExtendedWebSocket, data: any) => {
 		`Live Status Sync: Conversation ${conversationId} updated. AI Handled: ${updatedConversation?.aiHandled}`,
 	);
 };
+
+onTicketCreated(({ tenantId, payload }) => {
+	broadcastToDashboardRoom(tenantId, "ticket_created", payload);
+});
+
+onTicketUpdated(({ tenantId, payload }) => {
+	broadcastToDashboardRoom(tenantId, "ticket_updated", payload);
+});

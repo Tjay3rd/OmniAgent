@@ -41,12 +41,14 @@ export async function indexDocument(
 	if (chunks.length === 0) throw new Error("No extractable text");
 	const sourceObjectId = new Types.ObjectId(sourceId);
 	const rows: any[] = [];
+	let tokenCount = 0;
 
 	// 2. embed chunks in batches to avoid requests(api calls) rate limits
 	for (let i = 0; i < chunks.length; i += BATCH_SIZE) {
 		const batch = chunks.slice(i, i + BATCH_SIZE);
 		const textsArray = batch.map((chunk) => chunk.text);
 		const vectors = await embedBatch(textsArray);
+		tokenCount += estimateTokens(textsArray);
 		// match vectors in embedded batch to their corresponding chunks, mapping by index. push everything into rows array until the whole doc is full embedded.
 		batch.forEach((chunk, idx) => {
 			rows.push({
@@ -80,7 +82,7 @@ export async function indexDocument(
 	});
 
 	await KnowledgeChunk.insertMany(rows);
-	return { sourceId, chunkCount: rows.length };
+	return { sourceId, chunkCount: rows.length, tokenCount };
 }
 
 export async function embedBatch(texts: string[]) {
@@ -203,3 +205,12 @@ function finalize(v: number[]): number[] {
 	if (mag === 0) throw new Error("Zero-magnitude vector");
 	return v.map((x) => x / mag);
 }
+
+export const deleteSourceVectors = async (tenantId: string, sourceId: string) => {
+	const deleted = await KnowledgeChunk.deleteMany({
+		tenantId: new Types.ObjectId(tenantId),
+		sourceId: new Types.ObjectId(sourceId),
+	});
+
+	return deleted.deletedCount ?? 0;
+};

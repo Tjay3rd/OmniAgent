@@ -14,12 +14,14 @@ import webhookRouter from "./routes/webhook.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import dashboardRouter from "./routes/dashboard.routes.js";
 import billingRouter from "./routes/billing.routes.js";
+import settingsRouter from "./routes/settings.routes.js";
 import widgetRouter from "./routes/widget.routes.js";
+import ticketRouter from "./routes/ticket.routes.js";
 // Environment Configuration Validation
 import { env } from "./validation/env.zod.js";
 import jwt from "jsonwebtoken";
 //middleware
-import { unverifiedLimiter } from "./middleware/rateLimit.js";
+import { unverifiedLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
 const httpServer = createServer(app);
@@ -137,8 +139,10 @@ app.use(cookieParser());
 // 6. System Route Matrix Registrations
 app.use("/api/admin", dashboardCors, adminRouter);
 app.use("/api/dashboard", dashboardCors, dashboardRouter);
-app.use("/api/widget", widgetCors, unverifiedLimiter, widgetRouter);
 app.use("/api/billing", dashboardCors, billingRouter);
+app.use("/api/settings", dashboardCors, settingsRouter);
+app.use("/api/widget", widgetCors, unverifiedLimiter, widgetRouter);
+app.use("/api/tickets", ticketRouter);
 
 // 7. Centralized Production Error Capture Handler
 

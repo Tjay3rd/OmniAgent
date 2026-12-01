@@ -3,14 +3,17 @@ import { tool } from "ai";
 import { z } from "zod";
 import { ragQuery } from "../services/ragQuery.service.js";
 import Conversation from "../models/chatConversation.model.js";
-import Tenant from "../models/tenant.model.js";
-import { TicketModel } from "../models/supportTicket.model.js";
+//import Tenant from "../models/tenant.model.js";
 import { ragQueryResult } from "../types/customTypes.js";
+import { TICKET_CATEGORIES, TICKET_PRIORITIES } from "omni-shared";
+import { createTicket } from "../services/ticket.service.js";
+import { emitTicketCreated } from "../events/dashboard-events.js";
 
 // Built server-side from the authenticated WS session.
 export interface ToolContext {
 	readonly tenantId: string;
 	readonly conversationId: string;
+	readonly customer?: { name?: string; email?: string; plan?: string };
 }
 
 const MAX_SEARCHES = 2;
@@ -71,21 +74,56 @@ export function buildTools(ctx: ToolContext) {
 
 		create_support_ticket: tool({
 			description:
-				"Create a ticket for an issue a human must follow up on later. Do not use for urgent chats; use request_human_handoff instead.",
-			inputSchema: z
-				.object({
-					subject: z.string().min(3).max(120),
-					details: z.string().min(10).max(1000),
-				})
-				.strict(),
-			execute: async ({ subject, details }) => {
-				const doc = await TicketModel.create({
+				"Create a support ticket and hand the conversation to a " +
+				"human agent. Use when the customer asks for a human, the " +
+				"issue needs account access or a decision you cannot make, " +
+				"or you cannot resolve it after a reasonable attempt. " +
+				"Priority guide: urgent = service down, payment or " +
+				"security problem, legal threat, or very angry customer; " +
+				"high = blocked from using the product; medium = a " +
+				"problem with a workaround; low = questions or feedback.",
+			inputSchema: z.object({
+				subject: z.string().min(3).max(120),
+				summary: z.string().min(10).max(1000).describe("What the customer needs and what was tried"),
+				category: z.enum(TICKET_CATEGORIES),
+				priority: z.enum(TICKET_PRIORITIES),
+				reason: z.string().max(300).describe("Why a human is needed"),
+			}),
+			execute: async (input) => {
+				const { ticket, created } = await createTicket({
 					tenantId: ctx.tenantId,
 					conversationId: ctx.conversationId,
-					subject,
-					details,
+					subject: input.subject,
+					summary: input.summary,
+					category: input.category,
+					priority: input.priority,
+					handoffReason: input.reason,
+					customer: ctx.customer,
+					createdBy: "ai",
 				});
-				return { ticketId: String(doc._id) };
+
+				if (created) {
+					emitTicketCreated({
+						tenantId: ctx.tenantId,
+						payload: {
+							ticketId: ticket._id.toString(),
+							ticketNumber: ticket.ticketNumber,
+							conversationId: ctx.conversationId,
+							subject: ticket.subject,
+							priority: ticket.priority,
+							priorityRank: ticket.priorityRank,
+							status: ticket.status,
+							createdAt: ticket.createdAt,
+						},
+					});
+				}
+
+				// This is what the model sees, so it can tell the customer
+				return {
+					ticketNumber: ticket.ticketNumber,
+					status: ticket.status,
+					alreadyExisted: !created,
+				};
 			},
 		}),
 

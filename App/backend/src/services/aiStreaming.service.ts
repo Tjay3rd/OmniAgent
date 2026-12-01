@@ -7,6 +7,8 @@ import { WebSocket } from "ws";
 import { env } from "../validation/env.zod.js";
 import { ExtendedWebSocket } from "../types/customTypes.js";
 import { buildTools } from "../tools/index.js";
+import { randomUUID } from "node:crypto";
+import { startInflight, endInflight } from "./aiInflight.service.js";
 
 const google = createGoogle({
 	apiKey: env.GEMINI_STREAMING_API_KEY,
@@ -23,6 +25,7 @@ export const generateAgentResponseStream = async ({
 	conversationId,
 	ws,
 }: ITriggerAIPipeline): Promise<void> => {
+	let controller: AbortController | undefined;
 	try {
 		const config = await AgentConfig.findOne({ tenantId });
 
@@ -32,13 +35,23 @@ export const generateAgentResponseStream = async ({
 					JSON.stringify({
 						event: "error_message",
 						data: {
-							text: "The live AI assistant for this workspace is currently offline. We apologize for any inconvenience!",
+							message:
+								"The live AI assistant for this workspace is currently offline. We apologize for any inconvenience!",
 						},
 					}),
 				);
 			}
 			return;
 		}
+
+		controller = startInflight(conversationId);
+		const streamId = randomUUID();
+
+		// Optional debounce: coalesces rapid-fire messages and
+		// avoids wasted searches. History is read after it, so
+		// it includes the newest customer message.
+		await new Promise((r) => setTimeout(r, 600));
+		if (controller.signal.aborted) return;
 
 		// NEW: per-conversation guard — has a human taken this one over?
 		const conversation = await Conversation.findById(conversationId).lean();
@@ -62,7 +75,7 @@ export const generateAgentResponseStream = async ({
 				case "owner":
 				case "admin":
 				case "agent":
-					// A human teammate, not the customer and not the AI. I folded it into "user" role but tagged it so the model doesn't mistake it for either the customer or its own prior reply.
+					// A human teammate, not the customer and not the AI. I folded it into "assistant" role but tagged it so the model doesn't mistake it for either the customer or its own prior reply.
 					return {
 						role: "assistant",
 						content: `[Human agent]: ${msg.text}`,
@@ -93,11 +106,10 @@ export const generateAgentResponseStream = async ({
 			parts.push(humanHandoffNote);
 		}
 
-		if (true) {
-			console.log();
-		}
-
 		const instructions = parts.join("\n\n");
+
+		let fullAIResponseText = "";
+		let streamFailed = false;
 
 		const result = streamText({
 			model: google(config.modelName || "gemini-3.1-flash-lite"),
@@ -114,37 +126,61 @@ export const generateAgentResponseStream = async ({
 				}
 			},
 			onError: ({ error }) => {
+				streamFailed = true;
 				console.error("[stream]", error);
 			},
+			abortSignal: controller.signal,
 		});
-
-		let fullAIResponseText = "";
 
 		// textStream is unchanged in v7 (only fullStream -> stream was renamed, for the raw multi-part event stream).
 		try {
 			for await (const textChunk of result.textStream) {
+				if (controller.signal.aborted) break;
 				fullAIResponseText += textChunk;
 
 				if (ws.readyState === WebSocket.OPEN) {
 					ws.send(
 						JSON.stringify({
 							event: "ai_token",
-							data: { conversationId, token: textChunk },
+							data: { conversationId, token: textChunk, streamId },
 						}),
 					);
 				}
 			}
 		} catch (error) {
+			console.error("[stream:consume]", error);
+			streamFailed = true;
+		}
+
+		if (controller.signal.aborted) {
+			if (ws.readyState === WebSocket.OPEN) {
+				ws.send(
+					JSON.stringify({
+						event: "ai_stream_aborted",
+						data: { conversationId, streamId },
+					}),
+				);
+			}
+			return; // superseded: persist nothing
+		}
+
+		if (!fullAIResponseText.trim()) {
+			console.warn("[stream] empty response", {
+				conversationId,
+				streamFailed,
+			});
 			if (ws.readyState === WebSocket.OPEN) {
 				ws.send(
 					JSON.stringify({
 						event: "ai_stream_error",
 						data: {
-							message: "The agent encountered an error while streaming the response.",
+							conversationId,
+							message: "The agent could not produce a response. Please try again.",
 						},
 					}),
 				);
 			}
+			return;
 		}
 
 		const finalizedMessage = await Message.create({
@@ -159,6 +195,7 @@ export const generateAgentResponseStream = async ({
 				JSON.stringify({
 					event: "ai_stream_complete",
 					data: finalizedMessage,
+					streamId,
 				}),
 			);
 		}
@@ -174,5 +211,7 @@ export const generateAgentResponseStream = async ({
 				}),
 			);
 		}
+	} finally {
+		if (controller) endInflight(conversationId, controller);
 	}
 };

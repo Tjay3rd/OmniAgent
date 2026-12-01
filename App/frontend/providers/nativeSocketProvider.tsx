@@ -76,7 +76,6 @@ export function NativeSocketProvider({ children }: NativeSocketProviderProps) {
 					const payload = JSON.parse(event.data);
 
 					switch (payload.event) {
-						case "error_message":
 						case "new_message": {
 							const newMessage: MessageDoc = payload.data;
 							queryClient.setQueryData<MessageDoc[]>(["messages", newMessage.conversationId], (old) => {
@@ -143,6 +142,12 @@ export function NativeSocketProvider({ children }: NativeSocketProviderProps) {
 										: c,
 								);
 							});
+							break;
+						}
+						case "ticket_created":
+						case "ticket_updated": {
+							// The event only carries a few details, not the whole ticket, so fetch the fresh list instead of patching the old one.
+							queryClient.invalidateQueries({ queryKey: ["tickets"] });
 							break;
 						}
 

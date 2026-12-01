@@ -1,5 +1,5 @@
 import { getBilling, createCheckoutSession, createBillingPortalSession } from "../controllers/billing.controller.js";
-import { requireAuth } from "../middleware/auth&auth.mid.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 import { Router } from "express";
 
 const billingRouter = Router();

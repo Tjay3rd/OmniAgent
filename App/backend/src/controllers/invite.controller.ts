@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from "express";
 import bcrypt from "bcrypt";
 import Invite from "../models/invite.model.js";
 import User from "../models/user.model.js";
+import Tenant from "../models/tenant.model.js";
 import { signTokenAndSetCookies } from "../lib/jwt.js";
 import { v4 as uuidv4 } from "uuid";
 
@@ -38,11 +39,14 @@ export const acceptInviteHandler = async (req: Request, res: Response, next: Nex
 		// 5. Instantly clean up and clear out the active invite row record
 		await invite.deleteOne();
 
+		const plan = Tenant.findById(newUser.tenantId).select("plan").toString();
+
 		// 6. Sign session tokens matching the precise user context
 		await signTokenAndSetCookies(res, {
 			id: newUser._id.toString(),
 			tenantId: newUser.tenantId.toString(),
 			role: newUser.role,
+			plan: plan ? plan : "N/A",
 		});
 
 		// Convert to plain object to scrub security data keys safely using JavaScript delete

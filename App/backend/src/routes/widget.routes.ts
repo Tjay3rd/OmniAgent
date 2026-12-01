@@ -7,7 +7,7 @@ import {
 	widgetScript,
 	getTenantId,
 } from "../controllers/widget.controller.js";
-import { requireAuth } from "../middleware/auth&auth.mid.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
 
 const widgetRouter = Router();
 

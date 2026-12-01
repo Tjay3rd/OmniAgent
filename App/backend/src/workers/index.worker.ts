@@ -14,13 +14,21 @@ export function startIndexingWorker() {
 			const isLastAttempt = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
 
 			try {
-				await KnowledgeSource.updateOne({ _id: sourceId }, { status: "processing" });
+				// Start of every attempt: clear any old error and restart the progress bar.
+				await KnowledgeSource.updateOne({ _id: sourceId }, { status: "processing", progress: 0, $unset: { error: 1 } });
 
-				const { chunkCount } = await indexDocument(tenantId, sourceId, title, text, (percent) =>
-					job.updateProgress(percent),
-				);
+				// The database is the "scoreboard" the UI reads, so progress has to be written there too. We only write when the whole-number percent actually changes.
+				let lastWritten = -1;
 
-				await KnowledgeSource.updateOne({ _id: sourceId }, { status: "ready", chunkCount });
+				const { chunkCount, tokenCount } = await indexDocument(tenantId, sourceId, title, text, async (percent) => {
+					await job.updateProgress(percent);
+					const rounded = Math.round(percent);
+					if (rounded === lastWritten) return;
+					lastWritten = rounded;
+					await KnowledgeSource.updateOne({ _id: sourceId }, { progress: rounded });
+				});
+
+				await KnowledgeSource.updateOne({ _id: sourceId }, { status: "ready", chunkCount, tokenCount, progress: 100 });
 			} catch (err) {
 				if (isLastAttempt) {
 					await KnowledgeSource.updateOne(

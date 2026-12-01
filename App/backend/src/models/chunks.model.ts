@@ -1,4 +1,4 @@
-import { Schema, model, Types } from "mongoose";
+import { Schema, model } from "mongoose";
 
 const knowledgeChunkSchema = new Schema(
 	{
@@ -10,7 +10,7 @@ const knowledgeChunkSchema = new Schema(
 		},
 		sourceId: {
 			type: Schema.Types.ObjectId,
-			//later => ref: "DocumentSource",
+			ref: "KnowledgeSource",
 			required: true,
 			index: true,
 		},
