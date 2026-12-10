@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import QueryProvider from "@/providers/queryProvider";
 import { NativeSocketProvider } from "@/providers/nativeSocketProvider";
+import { TooltipProvider } from "../components/ui/tooltip";
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -16,7 +17,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
 		<html lang="en" className="h-full bg-zinc-950 dark">
 			<body className={`${inter.className}  h-full antialiased`}>
 				<QueryProvider>
-					<NativeSocketProvider>{children}</NativeSocketProvider>
+					<NativeSocketProvider>
+						<TooltipProvider>{children}</TooltipProvider>
+					</NativeSocketProvider>
 				</QueryProvider>
 			</body>
 		</html>

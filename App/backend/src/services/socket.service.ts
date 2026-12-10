@@ -45,8 +45,8 @@ export const initWebSocketServer = (wss: WebSocketServer) => {
 	const interval = setInterval(() => {
 		wss.clients.forEach((ws: ExtendedWebSocket) => {
 			if (ws.isAlive === false) {
-				cleanRooms(ws);
-				return ws.terminate();
+				ws.terminate();
+				return cleanRooms(ws);
 			}
 			ws.isAlive = false;
 			ws.ping();

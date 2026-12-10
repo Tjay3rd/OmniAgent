@@ -1,8 +1,7 @@
-// tools/index.ts
 import { tool } from "ai";
 import { z } from "zod";
 import { ragQuery } from "../services/ragQuery.service.js";
-import Conversation from "../models/chatConversation.model.js";
+//import Conversation from "../models/chatConversation.model.js";
 //import Tenant from "../models/tenant.model.js";
 import { ragQueryResult } from "../types/customTypes.js";
 import { TICKET_CATEGORIES, TICKET_PRIORITIES } from "omni-shared";
@@ -58,30 +57,23 @@ export function buildTools(ctx: ToolContext) {
 			},
 		}),
 
-		request_human_handoff: tool({
-			description:
-				"Hand the chat to a human agent when the customer asks for one, or the question cannot be answered accurately from what you know or from company documents.",
-			inputSchema: z.object({ reason: z.string().min(3).max(200) }).strict(),
-			execute: async ({ reason }) => {
-				const handoff = await Conversation.updateOne(
-					{ _id: ctx.conversationId, tenantId: ctx.tenantId },
-					{ $set: { aiHandled: false, handoffReason: reason } },
-				);
-				if (!handoff) return { handedOff: false, note: "Conversation not found or already handed off." };
-				return { handedOff: true };
-			},
-		}),
+		// request_human_handoff: tool({
+		// 	description:
+		// 		"Hand the chat to a human agent when the customer asks for one, or the question cannot be answered accurately from what you know or from company documents.",
+		// 	inputSchema: z.object({ reason: z.string().min(3).max(200) }).strict(),
+		// 	execute: async ({ reason }) => {
+		// 		const handoff = await Conversation.updateOne(
+		// 			{ _id: ctx.conversationId, tenantId: ctx.tenantId },
+		// 			{ $set: { aiHandled: false, handoffReason: reason } },
+		// 		);
+		// 		if (!handoff) return { handedOff: false, note: "Conversation not found or already handed off." };
+		// 		return { handedOff: true };
+		// 	},
+		// }),
 
 		create_support_ticket: tool({
 			description:
-				"Create a support ticket and hand the conversation to a " +
-				"human agent. Use when the customer asks for a human, the " +
-				"issue needs account access or a decision you cannot make, " +
-				"or you cannot resolve it after a reasonable attempt. " +
-				"Priority guide: urgent = service down, payment or " +
-				"security problem, legal threat, or very angry customer; " +
-				"high = blocked from using the product; medium = a " +
-				"problem with a workaround; low = questions or feedback.",
+				"Create a support ticket so a human agent can follow up. You stay in the conversation and keep helping the customer until a human agent joins, so never say you are transferring them or that you are leaving. Use when the customer asks for a human, the issue needs account access or a decision you 	cannot make, or you cannot resolve it after a reasonable attempt. Priority guide: urgent = service down, payment or security problem, legal threat, or very angry customer; high = blocked from using the product; medium = a problem with a workaround; low = questions or feedback.",
 			inputSchema: z.object({
 				subject: z.string().min(3).max(120),
 				summary: z.string().min(10).max(1000).describe("What the customer needs and what was tried"),
@@ -123,6 +115,8 @@ export function buildTools(ctx: ToolContext) {
 					ticketNumber: ticket.ticketNumber,
 					status: ticket.status,
 					alreadyExisted: !created,
+					instruction:
+						"Tell the customer a ticket was created and a team member will follow up shortly. Keep helping them in the meantime.",
 				};
 			},
 		}),

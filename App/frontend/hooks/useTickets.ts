@@ -29,7 +29,7 @@ export function useTickets() {
 	return useQuery({
 		queryKey: TICKETS_KEY,
 		queryFn: async () => {
-			const { data } = await api.get<TicketDoc[]>("/tickets");
+			const { data } = await api.get<TicketDoc[]>("/api/tickets/list");
 			return data;
 		},
 		// Fallback until socket events invalidate this query
@@ -42,7 +42,7 @@ export function useUpdateTicket() {
 
 	return useMutation({
 		mutationFn: async (vars: { id: string; patch: TicketPatch }) => {
-			const { data } = await api.patch<TicketDoc>(`/tickets/${vars.id}`, vars.patch);
+			const { data } = await api.patch<TicketDoc>(`/api/tickets/patch/${vars.id}`, vars.patch);
 			return data;
 		},
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: TICKETS_KEY }),

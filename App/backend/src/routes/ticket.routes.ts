@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { requireAuth } from "../middleware/auth.middleware.js";
+import { verifiedLimiter } from "../middleware/rateLimit.middleware.js";
 import { listTickets, updateTheTicket } from "../controllers/ticket.controller.js";
 
 const ticketRouter = Router();
 
-ticketRouter.get("/", requireAuth, listTickets);
+ticketRouter.use(requireAuth, verifiedLimiter); //JWT Auth and rate limiting middleware
 
-ticketRouter.patch("/:id", requireAuth, updateTheTicket);
+ticketRouter.get("/list", listTickets);
+ticketRouter.patch("/patch/:id", updateTheTicket);
 
 export default ticketRouter;

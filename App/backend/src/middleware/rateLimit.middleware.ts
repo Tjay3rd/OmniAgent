@@ -1,9 +1,9 @@
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { Request, Response } from "express";
 
 export const verifiedLimiter = rateLimit({
 	windowMs: 10 * 60 * 1000, // 10 minutes
-	max: (req: Request) => {
+	limit: (req: Request) => {
 		if (req.user?.plan === "production") return 5000;
 		if (req.user?.plan === "starter") return 2000;
 		return 100; // Free plan default
@@ -18,7 +18,7 @@ export const verifiedLimiter = rateLimit({
 
 		// 2. Fallback to IP if tenant ID is not found (e.g., unauthenticated routes)
 		if (!tenantId) {
-			return req.ip!;
+			return ipKeyGenerator(req.ip!);
 		}
 
 		// 3. Return a unique key scoped to the tenant

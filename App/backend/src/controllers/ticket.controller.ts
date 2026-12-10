@@ -22,7 +22,7 @@ const getTenantId = (req: Request): string => {
 	return tenantId;
 };
 
-const patchSchema = z
+const ticketPatchSchema = z
 	.object({
 		status: z.enum(TICKET_STATUSES).optional(),
 		priority: z.enum(TICKET_PRIORITIES).optional(),
@@ -48,9 +48,9 @@ export const updateTheTicket = async (req: Request, res: Response, next: NextFun
 			return res.status(400).json({ error: "Invalid ticket id" });
 		}
 
-		const parsed = patchSchema.safeParse(req.body);
+		const parsed = ticketPatchSchema.safeParse(req.body);
 		if (!parsed.success) {
-			return res.status(400).json({ error: z.treeifyError(parsed.error) }); //z.treeifyError(err)
+			return res.status(400).json({ error: z.treeifyError(parsed.error) });
 		}
 
 		const tenantId = getTenantId(req);

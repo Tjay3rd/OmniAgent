@@ -145,7 +145,6 @@ app.use("/api/widget", widgetCors, unverifiedLimiter, widgetRouter);
 app.use("/api/tickets", ticketRouter);
 
 // 7. Centralized Production Error Capture Handler
-
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 	console.error("Centralized System Failure Captured:", err);
 

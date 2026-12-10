@@ -11,6 +11,7 @@ import {
 	agentConfigTweak,
 } from "../controllers/settings.controller.js";
 import { requireAuth, restrictTo } from "../middleware/auth.middleware.js";
+import { verifiedLimiter } from "../middleware/rateLimit.middleware.js";
 import multer from "multer";
 
 const MAX_FILE_MB = 10;
@@ -46,7 +47,7 @@ function singleFile(req: Request, res: Response, next: NextFunction) {
 
 const settingsRouter = Router();
 
-settingsRouter.use(requireAuth);
+settingsRouter.use(requireAuth, verifiedLimiter);
 settingsRouter.use(restrictTo("owner", "admin", "agent"));
 
 //rag documents upload endpoint

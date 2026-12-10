@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ConversationDoc } from "@/store/useChatStore";
 
-/*Hook 1: Fetch all conversations for the tenant dashboard workspace*/
+//Hook 1: Fetch all conversations for the tenant dashboard workspace
 export function useConversations() {
 	return useQuery<ConversationDoc[]>({
 		queryKey: ["conversations"],
@@ -10,12 +10,12 @@ export function useConversations() {
 			const response = await api.get<{ conversations: ConversationDoc[] }>("/api/dashboard/conversations");
 			return response.data.conversations;
 		},
-		// Keep data fresh, but poll less aggressively if WebSockets handle live updates
+
 		staleTime: 1000 * 60 * 5,
 	});
 }
 
-/* Hook 2: Take over a conversation from the AI agent loop*/
+// Hook 2: Take over a conversation from the AI agent loop
 export function useTakeoverConversation() {
 	const queryClient = useQueryClient();
 

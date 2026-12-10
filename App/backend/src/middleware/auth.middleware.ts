@@ -1,18 +1,17 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { env } from "../validation/env.zod.js";
-import { verifiedLimiter } from "./rateLimit.middleware.js";
 
 //Authentication middleware to verify JWT tokens and attach user info to the request object
-export const requireAuth = async (req: Request, res: Response, next: NextFunction): Promise<any> => {
+export const requireAuth = (req: Request, res: Response, next: NextFunction): void => {
+	// Reading token directly from secure httpOnly cookies
+	const token = req.cookies.accessToken;
+	if (!token) {
+		res.status(401).json({ error: "Access token missing" });
+		return;
+	}
+
 	try {
-		// Reading token directly from secure httpOnly cookies
-		const token = req.cookies.accessToken;
-
-		if (!token) {
-			return res.status(401).json({ error: "Access token missing" });
-		}
-
 		const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET) as any;
 
 		req.user = {
@@ -21,13 +20,11 @@ export const requireAuth = async (req: Request, res: Response, next: NextFunctio
 			role: decoded.role,
 			plan: decoded.plan,
 		};
-
-		verifiedLimiter(req, res, next); // Apply rate limiting for authenticated users
-
-		next();
 	} catch (error) {
-		return res.status(401).json({ error: "Session expired" });
+		res.status(401).json({ error: "Session expired" });
+		return;
 	}
+	next();
 };
 
 //Authorization middleware to restrict access based on user roles (owner, agent, admin)
