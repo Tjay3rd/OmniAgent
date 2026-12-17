@@ -14,6 +14,7 @@ const knowledgeChunkSchema = new Schema(
 			required: true,
 			index: true,
 		},
+		version: { type: Number, ref: "KnowledgeSource", required: true, index: true },
 		title: { type: String, required: true },
 		text: { type: String, required: true },
 		embedding: { type: [Number], required: true },

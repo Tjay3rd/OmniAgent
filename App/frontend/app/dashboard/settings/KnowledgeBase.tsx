@@ -272,8 +272,8 @@ function SourceRow(props: SourceRowProps) {
 				<div className="flex min-w-0 items-start gap-2">
 					<FileText className="mt-0.5 h-4 w-4 shrink-0 text-zinc-500" />
 					<div className="min-w-0">
-						<p className="break-words text-sm font-semibold text-zinc-100">{source.title}</p>
-						{source.description && <p className="mt-0.5 break-words text-xs text-zinc-500">{source.description}</p>}
+						<p className="wrap-break-word text-sm font-semibold text-zinc-100">{source.title}</p>
+						{source.description && <p className="mt-0.5 wrap-break-word text-xs text-zinc-500">{source.description}</p>}
 					</div>
 				</div>
 				<StatusBadge status={source.status} />
@@ -309,7 +309,7 @@ function SourceRow(props: SourceRowProps) {
 			)}
 
 			{source.status === "failed" && (
-				<p className="flex items-start gap-1.5 break-words text-xs text-red-400">
+				<p className="flex items-start gap-1.5 wrap-break-word text-xs text-red-400">
 					<AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
 					{source.error || "Indexing failed. Try replacing the file."}
 				</p>

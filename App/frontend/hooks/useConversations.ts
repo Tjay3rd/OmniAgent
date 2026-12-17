@@ -58,3 +58,36 @@ export function useTakeoverConversation() {
 		isPending: takeoverMutation.isPending,
 	};
 }
+
+export function useReturnConversationToAi() {
+	const queryClient = useQueryClient();
+
+	const returnToAiMutation = useMutation({
+		mutationFn: async (conversationId: string) => {
+			const response = await api.patch<{ conversation: ConversationDoc }>(
+				`/api/dashboard/conversations/${conversationId}/close`,
+			);
+			return response.data.conversation;
+		},
+		onSuccess: (updatedConversation) => {
+			updatedConversation = {
+				...updatedConversation,
+				aiHandled: true,
+				status: updatedConversation.status,
+				wasFirstHandledByHumanAt: updatedConversation.wasFirstHandledByHumanAt,
+				assignedTo: updatedConversation.assignedTo,
+			};
+			queryClient.setQueryData<ConversationDoc[]>(["conversations"], (oldConversations) => {
+				if (!oldConversations) return [updatedConversation];
+
+				return oldConversations
+					.map((c) => (c._id === updatedConversation._id ? updatedConversation : c))
+					.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+			});
+		},
+	});
+	return {
+		mutate: returnToAiMutation.mutate,
+		isPending: returnToAiMutation.isPending,
+	};
+}

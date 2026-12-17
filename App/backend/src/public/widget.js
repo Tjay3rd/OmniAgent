@@ -366,7 +366,7 @@
 		try {
 			await bootChat();
 		} catch (err) {
-			if (err instanceof SessionExpiredError) {
+			if (!(err instanceof SessionExpiredError)) {
 				console.error("[Widget] Failed to start chat:", err);
 				return;
 			}

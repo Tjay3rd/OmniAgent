@@ -10,9 +10,6 @@ export const api = axios.create({
 	baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000",
 	timeout: 10000, // 10 seconds
 	withCredentials: true, // Crucial for sending and receiving httpOnly cookies
-	headers: {
-		"Content-Type": "application/json",
-	},
 });
 
 // Flag to prevent concurrent refresh loops if multiple requests fail at once

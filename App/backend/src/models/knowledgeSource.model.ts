@@ -10,6 +10,7 @@ const knowledgeSourceSchema = new Schema(
 			enum: ["queued", "processing", "ready", "failed"],
 			default: "queued",
 		},
+		version: { type: Number, default: 1 },
 		chunkCount: { type: Number, default: 0 },
 		tokenCount: { type: Number, default: 0 },
 		progress: { type: Number, default: 0, min: 0, max: 100 },

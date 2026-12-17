@@ -149,7 +149,7 @@ export const uploadContextDocs = async (req: Request, res: Response, next: NextF
 
 		//3. create the record with status "queued", then hand the work to the queue
 		const source = await KnowledgeSource.create({ tenantId, title, description });
-		await enqueueOrFail({ tenantId, sourceId: source.id, title, text: rawText });
+		await enqueueOrFail({ tenantId, sourceId: source.id, title, text: rawText, version: source.version });
 
 		return res.status(202).json({ sourceId: source.id, status: "queued" });
 	} catch (error) {
@@ -169,11 +169,11 @@ export const replaceContextDoc = async (req: Request, res: Response, next: NextF
 		// Read the new file FIRST. A bad file should be rejected before we touch the record.
 		const rawText = await readIncomingText(req);
 
-		// "Claim" the document in one single database step: it only matches if nobody is
-		// indexing it right now. Two simultaneous replaces can't both win.
+		// "Claim" the document in one single database step: it only matches if nobody is indexing it right now. Two simultaneous replaces can't both win.
 		const source = await KnowledgeSource.findOneAndUpdate(
 			{ _id: id, tenantId, status: { $nin: IN_PROGRESS } },
 			{
+				$inc: { version: 1 },
 				$set: {
 					status: "queued",
 					chunkCount: 0,
@@ -194,7 +194,7 @@ export const replaceContextDoc = async (req: Request, res: Response, next: NextF
 
 		// Same sourceId as before. Your indexing code already clears the old vectors for a
 		// sourceId before saving the new ones, so nothing is duplicated.
-		await enqueueOrFail({ tenantId, sourceId: source.id, title: source.title, text: rawText });
+		await enqueueOrFail({ tenantId, sourceId: source.id, title: source.title, text: rawText, version: source.version });
 
 		return res.status(202).json({ sourceId: source.id, status: "queued" });
 	} catch (error) {

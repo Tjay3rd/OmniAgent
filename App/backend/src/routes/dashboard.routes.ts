@@ -23,6 +23,4 @@ dashboardRouter.patch("/conversations/:conversationId/takeover", humanTakeoverHa
 // Owners, admins and agents can archive resolved tickets
 dashboardRouter.patch("/conversations/:conversationId/close", closeConversation);
 
-// agents can configure their AI settings
-
 export default dashboardRouter;

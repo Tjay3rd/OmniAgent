@@ -33,6 +33,7 @@ export async function indexDocument(
 	sourceId: string,
 	title: string,
 	content: string,
+	version: number,
 	onProgress?: (percent: number) => void | Promise<void>,
 ) {
 	// 1. Split content by paragraph into semantic chunks.
@@ -56,6 +57,7 @@ export async function indexDocument(
 				sourceId: sourceObjectId,
 				title,
 				text: chunk.text,
+				version,
 				embedding: vectors[idx],
 				metadata: {
 					chunkIndex: chunk.index,
@@ -79,6 +81,7 @@ export async function indexDocument(
 	await KnowledgeChunk.deleteMany({
 		tenantId,
 		sourceId: sourceObjectId,
+		version,
 	});
 
 	await KnowledgeChunk.insertMany(rows);

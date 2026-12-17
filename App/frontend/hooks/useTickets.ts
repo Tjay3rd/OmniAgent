@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TicketCategory, TicketPriority, TicketStatus } from "omni-shared";
-import { api } from "@/lib/api"; // match what useConversations uses
+import { api } from "@/lib/api";
 
 export interface TicketDoc {
 	_id: string;

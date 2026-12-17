@@ -2,7 +2,7 @@
 
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import { useChatStore, MessageDoc } from "@/store/useChatStore";
-import { useConversations, useTakeoverConversation } from "@/hooks/useConversations";
+import { useConversations, useTakeoverConversation, useReturnConversationToAi } from "@/hooks/useConversations";
 import { useMessages } from "@/hooks/useMessages";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, ChevronRight, Clock, Info, MessageSquare, Send, Shield, User } from "lucide-react";
@@ -120,6 +120,7 @@ export default function ChatsPage() {
 	const { activeConversationId, setActiveConversationId, draftsByConversation, updateDraft, clearDraft } =
 		useChatStore();
 	const takeover = useTakeoverConversation();
+	const restore = useReturnConversationToAi();
 
 	const { data: messages, isLoading: isMessagesLoading } = useMessages(activeConversationId);
 
@@ -251,16 +252,22 @@ export default function ChatsPage() {
 									<Info className="h-3 w-3" /> Details
 								</button>
 
-								{activeConversation.aiHandled && (
-									<button
-										onClick={() => takeover.mutate(activeConversation._id)}
-										disabled={takeover.isPending}
-										className={cn(HEADER_BTN, "disabled:opacity-50")}
-									>
-										{takeover.isPending ? "Intercepting Loop..." : "Take Over from AI"}
-										<ChevronRight className="h-3 w-3" />
-									</button>
-								)}
+								<button
+									onClick={() =>
+										activeConversation.aiHandled
+											? takeover.mutate(activeConversation._id)
+											: restore.mutate(activeConversation._id)
+									}
+									disabled={takeover.isPending || restore.isPending}
+									className={cn(HEADER_BTN, "disabled:opacity-50")}
+								>
+									{takeover.isPending || restore.isPending
+										? "Just a sec..."
+										: activeConversation.aiHandled
+											? "Take Over from AI"
+											: "Restore To AI "}
+									<ChevronRight className="h-3 w-3" />
+								</button>
 							</div>
 						</header>
 

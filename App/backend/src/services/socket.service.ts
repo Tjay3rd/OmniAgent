@@ -261,20 +261,12 @@ const handleIncomingMessage = async (ws: ExtendedWebSocket, data: MessageData) =
 				sendErrorMessage(ws, undefined, conversationId, "AI response generation failed");
 			}
 		});
-		// ragQuery(tenantId, flattenedMessage.text, conversationId, ws).catch((error) => {
-		// 	console.error("AI stream failed", { conversationId, tenantId, error });
-		// 	if (ws.readyState === WebSocket.OPEN) {
-		// 		sendErrorMessage(ws, undefined, conversationId, "AI response generation failed");
-		// 	}
-		// });
-		console.log("AI is actively handling this. Processing streaming tokens...");
 	} else {
 		// THE AI IS MUTED. Alert the assigned agent's live dashboard view instead.
 		broadcastToDashboardRoom(tenantId, "conversation_activity", {
 			conversationId,
-			assignedTo: conversation?.assignedTo, // Agent dashboard lights up red.
+			assignedTo: conversation?.assignedTo,
 		});
-		console.log("AI bypassed. Chat is under human command.");
 	}
 };
 

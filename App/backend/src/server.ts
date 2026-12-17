@@ -142,7 +142,7 @@ app.use("/api/dashboard", dashboardCors, dashboardRouter);
 app.use("/api/billing", dashboardCors, billingRouter);
 app.use("/api/settings", dashboardCors, settingsRouter);
 app.use("/api/widget", widgetCors, unverifiedLimiter, widgetRouter);
-app.use("/api/tickets", ticketRouter);
+app.use("/api/tickets", dashboardCors, ticketRouter);
 
 // 7. Centralized Production Error Capture Handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {

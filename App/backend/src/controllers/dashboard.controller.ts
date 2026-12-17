@@ -32,7 +32,6 @@ export const humanTakeoverHandler = async (req: Request, res: Response, next: Ne
 	try {
 		const { conversationId } = req.params;
 
-		// req.user is populated by the requireAuth middleware
 		if (!req.user) {
 			return res.status(401).json({ error: "Unauthenticated" });
 		}
@@ -67,6 +66,10 @@ export const closeConversation = async (req: Request, res: Response, next: NextF
 	try {
 		const tenantId = req.user?.tenantId as string;
 		const { conversationId } = req.params;
+
+		if (!req.user || !tenantId) {
+			return res.status(401).json({ error: "Unauthenticated" });
+		}
 
 		// Perform a targeted update ensuring the conversation belongs to this tenant. Atomically close out the chat bubble window.
 		const updatedConversation = await Conversation.findOneAndUpdate(

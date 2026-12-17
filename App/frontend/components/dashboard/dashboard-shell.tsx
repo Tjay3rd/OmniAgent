@@ -40,12 +40,7 @@ const NAV_ITEMS: NavItem[] = [
 	},
 	{ title: "Chats", href: "/dashboard/chats", icon: MessageSquare },
 	{ title: "Billing", href: "/dashboard/billing", icon: CreditCard },
-	{
-		title: "Settings",
-		href: "/dashboard/settings/widget",
-		match: "/dashboard/settings",
-		icon: Settings,
-	},
+	{ title: "Settings", href: "/dashboard/settings", icon: Settings },
 ];
 
 function isActive(pathname: string, item: NavItem) {

@@ -56,6 +56,7 @@ export async function fetchKnowledgeSources(): Promise<KnowledgeSource[]> {
 export async function uploadKnowledge(input: UploadInput, onProgress?: ProgressFn) {
 	await api.post(`${KNOWLEDGE_ENDPOINT}/upload_file`, toFormData(input), {
 		onUploadProgress: progressHandler(onProgress),
+		timeout: 120000, // 2 minutes for large files
 	});
 }
 
@@ -63,6 +64,7 @@ export async function uploadKnowledge(input: UploadInput, onProgress?: ProgressF
 export async function replaceKnowledge(id: string, input: UploadInput, onProgress?: ProgressFn) {
 	await api.put(`${KNOWLEDGE_ENDPOINT}/${id}`, toFormData(input), {
 		onUploadProgress: progressHandler(onProgress),
+		timeout: 120000, // 2 minutes for large files
 	});
 }
 

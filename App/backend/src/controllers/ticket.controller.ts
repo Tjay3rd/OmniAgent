@@ -43,8 +43,8 @@ export const listTickets = async (req: Request, res: Response, next: NextFunctio
 
 export const updateTheTicket = async (req: Request, res: Response, next: NextFunction) => {
 	try {
-		const id = String(req.params.id);
-		if (!Types.ObjectId.isValid(id)) {
+		const ticketId = String(req.params.id);
+		if (!Types.ObjectId.isValid(ticketId)) {
 			return res.status(400).json({ error: "Invalid ticket id" });
 		}
 
@@ -54,7 +54,7 @@ export const updateTheTicket = async (req: Request, res: Response, next: NextFun
 		}
 
 		const tenantId = getTenantId(req);
-		const ticket = await updateTicket(tenantId, id, parsed.data);
+		const ticket = await updateTicket(tenantId, ticketId, parsed.data);
 		if (!ticket) {
 			return res.status(404).json({ error: "Ticket not found" });
 		}
