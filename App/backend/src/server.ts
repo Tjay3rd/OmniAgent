@@ -8,18 +8,24 @@ import { parseCookie } from "cookie";
 import helmet from "helmet";
 import { Request, Response, NextFunction } from "express";
 // Service & Router Core Hooks
+import { startIndexingWorker } from "./workers/index.worker.js";
 import { initWebSocketServer } from "./services/socket.service.js";
 import webhookRouter from "./routes/webhook.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import dashboardRouter from "./routes/dashboard.routes.js";
 import billingRouter from "./routes/billing.routes.js";
+import settingsRouter from "./routes/settings.routes.js";
+import widgetRouter from "./routes/widget.routes.js";
+import ticketRouter from "./routes/ticket.routes.js";
 // Environment Configuration Validation
 import { env } from "./validation/env.zod.js";
-import widgetRouter from "./routes/widget.routes.js";
 import jwt from "jsonwebtoken";
+//middleware
+import { unverifiedLimiter } from "./middleware/rateLimit.middleware.js";
 
 const app = express();
 const httpServer = createServer(app);
+
 app.set("trust proxy", 1);
 app.get("/health", (_req, res) => res.sendStatus(200));
 
@@ -133,11 +139,12 @@ app.use(cookieParser());
 // 6. System Route Matrix Registrations
 app.use("/api/admin", dashboardCors, adminRouter);
 app.use("/api/dashboard", dashboardCors, dashboardRouter);
-app.use("/api/widget", widgetCors, widgetRouter);
 app.use("/api/billing", dashboardCors, billingRouter);
+app.use("/api/settings", dashboardCors, settingsRouter);
+app.use("/api/widget", widgetCors, unverifiedLimiter, widgetRouter);
+app.use("/api/tickets", dashboardCors, ticketRouter);
 
 // 7. Centralized Production Error Capture Handler
-
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
 	console.error("Centralized System Failure Captured:", err);
 
@@ -170,3 +177,10 @@ const startServer = async () => {
 };
 
 startServer();
+
+const indexingWorker = startIndexingWorker();
+
+process.on("SIGTERM", async () => {
+	await indexingWorker.close(); // lets the current job finish
+	process.exit(0);
+});

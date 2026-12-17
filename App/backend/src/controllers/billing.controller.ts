@@ -96,7 +96,8 @@ export const getBilling = async (req: Request, res: Response, next: NextFunction
 			"subscriptionId subscriptionPriceId subscriptionStatus plan subscriptionPeriodEnd",
 		);
 		if (!tenant) {
-			return res.status(404).json({ message: "Tenant not found" });
+			res.status(404).json({ message: "Tenant not found" });
+			return;
 		}
 
 		res.json({

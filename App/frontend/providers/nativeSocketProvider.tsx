@@ -76,7 +76,6 @@ export function NativeSocketProvider({ children }: NativeSocketProviderProps) {
 					const payload = JSON.parse(event.data);
 
 					switch (payload.event) {
-						case "error_message":
 						case "new_message": {
 							const newMessage: MessageDoc = payload.data;
 							queryClient.setQueryData<MessageDoc[]>(["messages", newMessage.conversationId], (old) => {
@@ -145,6 +144,12 @@ export function NativeSocketProvider({ children }: NativeSocketProviderProps) {
 							});
 							break;
 						}
+						case "ticket_created":
+						case "ticket_updated": {
+							// The event only carries a few details, not the whole ticket, so fetch the fresh list instead of patching the old one.
+							queryClient.invalidateQueries({ queryKey: ["tickets"] });
+							break;
+						}
 
 						case "message_error": {
 							const { tempId, conversationId } = payload.data;
@@ -176,19 +181,26 @@ export function NativeSocketProvider({ children }: NativeSocketProviderProps) {
 
 			ws.onerror = (err) => {
 				console.error("Dashboard socket error:", err);
+				exponentialReconnect();
 			};
 
 			ws.onclose = () => {
 				setSocket(null);
 				setIsConnected(false);
 				wsRef.current = null;
-
-				if (shouldReconnect.current) {
-					const delay = Math.min(1000 * 2 ** reconnectAttempts.current, 15000);
-					reconnectAttempts.current += 1;
-					reconnectTimeout.current = setTimeout(connect, delay);
-				}
+				exponentialReconnect();
 			};
+		}
+
+		function exponentialReconnect() {
+			if (shouldReconnect.current) {
+				//0.5s for the first reconnect delay and a 30s cap
+				const exp = Math.min(30000, 500 * 2 ** reconnectAttempts.current);
+				//const delay = Math.random() * exp; //Full jitter pattern
+				reconnectAttempts.current++;
+				reconnectTimeout.current = setTimeout(connect, exp);
+			}
+			return reconnectTimeout.current;
 		}
 
 		connect();

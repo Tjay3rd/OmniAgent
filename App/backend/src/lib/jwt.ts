@@ -18,7 +18,7 @@ export const IDLE_WINDOW_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
 export const hashToken = (token: string) => crypto.createHash("sha256").update(token).digest("hex");
 export const baseOptions: CookieOptions = {
 	httpOnly: true,
-	secure: env.NODE_ENV === "production",
+	secure: true,
 	sameSite: env.NODE_ENV === "production" ? "lax" : "none",
 	//domain: ".omniagentdeck.top"
 };
@@ -39,7 +39,7 @@ export const setTokenCookies = async (res: Response, accessToken: string, refres
 
 export const signTokenAndSetCookies = async (
 	res: Response,
-	payload: { id: string; tenantId: string; role: string },
+	payload: { id: string; tenantId: string; role: string; plan: string },
 ): Promise<void> => {
 	const now = Date.now();
 	const familyId = uuidv4(); // Unique identifier for this token family lineage.

@@ -2,11 +2,11 @@ import { Schema, model, Document } from "mongoose";
 
 export interface IAgentConfig extends Document {
 	tenantId: Schema.Types.ObjectId;
-	systemPrompt: string; // The core personality/rules for the AI
-	temperature: number; // LLM creativity variance (e.g., 0.0 to 1.0)
-	modelProvider: string; // e.g., "openai", "anthropic", "gemini"
-	modelName: string; // e.g., "gpt-4o", "claude-3-5-sonnet"
-	isActive: boolean; // Toggle to enable/disable AI assistant globally
+	systemPrompt: string;
+	temperature: number;
+	modelProvider: string;
+	modelName: string;
+	isActive: boolean;
 	createdAt: Date;
 	updatedAt: Date;
 }

@@ -1,11 +1,15 @@
 import { getBilling, createCheckoutSession, createBillingPortalSession } from "../controllers/billing.controller.js";
-import { requireAuth } from "../middleware/auth&auth.mid.js";
+import { requireAuth } from "../middleware/auth.middleware.js";
+import { verifiedLimiter } from "../middleware/rateLimit.middleware.js";
+
 import { Router } from "express";
 
 const billingRouter = Router();
 
-billingRouter.post("/checkout", requireAuth, createCheckoutSession);
-billingRouter.post("/portal", requireAuth, createBillingPortalSession);
-billingRouter.get("/subscription", requireAuth, getBilling);
+billingRouter.use(requireAuth, verifiedLimiter); //JWT Auth and rate limiting middleware
+
+billingRouter.post("/checkout", createCheckoutSession);
+billingRouter.post("/portal", createBillingPortalSession);
+billingRouter.get("/subscription", getBilling);
 
 export default billingRouter;

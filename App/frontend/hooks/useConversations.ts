@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
 import { ConversationDoc } from "@/store/useChatStore";
 
-/*Hook 1: Fetch all conversations for the tenant dashboard workspace*/
+//Hook 1: Fetch all conversations for the tenant dashboard workspace
 export function useConversations() {
 	return useQuery<ConversationDoc[]>({
 		queryKey: ["conversations"],
@@ -10,12 +10,12 @@ export function useConversations() {
 			const response = await api.get<{ conversations: ConversationDoc[] }>("/api/dashboard/conversations");
 			return response.data.conversations;
 		},
-		// Keep data fresh, but poll less aggressively if WebSockets handle live updates
+
 		staleTime: 1000 * 60 * 5,
 	});
 }
 
-/* Hook 2: Take over a conversation from the AI agent loop*/
+// Hook 2: Take over a conversation from the AI agent loop
 export function useTakeoverConversation() {
 	const queryClient = useQueryClient();
 
@@ -56,5 +56,38 @@ export function useTakeoverConversation() {
 	return {
 		mutate: takeoverMutation.mutate,
 		isPending: takeoverMutation.isPending,
+	};
+}
+
+export function useReturnConversationToAi() {
+	const queryClient = useQueryClient();
+
+	const returnToAiMutation = useMutation({
+		mutationFn: async (conversationId: string) => {
+			const response = await api.patch<{ conversation: ConversationDoc }>(
+				`/api/dashboard/conversations/${conversationId}/close`,
+			);
+			return response.data.conversation;
+		},
+		onSuccess: (updatedConversation) => {
+			updatedConversation = {
+				...updatedConversation,
+				aiHandled: true,
+				status: updatedConversation.status,
+				wasFirstHandledByHumanAt: updatedConversation.wasFirstHandledByHumanAt,
+				assignedTo: updatedConversation.assignedTo,
+			};
+			queryClient.setQueryData<ConversationDoc[]>(["conversations"], (oldConversations) => {
+				if (!oldConversations) return [updatedConversation];
+
+				return oldConversations
+					.map((c) => (c._id === updatedConversation._id ? updatedConversation : c))
+					.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+			});
+		},
+	});
+	return {
+		mutate: returnToAiMutation.mutate,
+		isPending: returnToAiMutation.isPending,
 	};
 }

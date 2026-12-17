@@ -9,7 +9,6 @@
 		"lint": "eslint"
 	},
 	"dependencies": {
-		"omni-shared": "*",
 		"@ai-sdk/openai": "^4.0.2",
 		"@heroicons/react": "^2.2.0",
 		"@hookform/resolvers": "^5.9.1",
@@ -28,11 +27,13 @@
 		"lucide-react": "^0.564.0",
 		"next": "16.2.9",
 		"next-themes": "^0.4.6",
+		"omni-shared": "*",
 		"radix-ui": "^1.4.3",
 		"react": "19.2.7",
 		"react-dom": "19.2.7",
 		"react-hook-form": "^7.88.0",
 		"react-hot-toast": "^2.6.0",
+		"recharts": "^3.8.0",
 		"sonner": "^2.0.7",
 		"stripe": "^20.3.1",
 		"tailwind-merge": "^3.4.1",
